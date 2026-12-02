@@ -18,10 +18,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+
+      - name: Test and build Rust qloom-rs
+        run: |
+          cargo test --manifest-path rust/Cargo.toml
+          cargo build --release --manifest-path rust/Cargo.toml
 
       - name: Install package and dev dependencies
         run: |
@@ -30,8 +38,8 @@ jobs:
 
       - name: Lint and format check (Ruff)
         run: |
-          ruff check src tests
-          ruff format --check src tests
+          ruff check src tests examples
+          ruff format --check src tests examples
 
       - name: Strict type check (Mypy)
         run: |

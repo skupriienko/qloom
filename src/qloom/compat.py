@@ -39,7 +39,8 @@ from .ast_nodes import (
     normalize_qloom_version,
 )
 from .codec import compute_seal, parse_qloom, project_qloom
-from .verifier import find_concurrent_conflicts, sample_qloom, verify_qloom
+from .rust_core import plan_waves_fast
+from .verifier import sample_qloom, verify_qloom
 
 
 def sample_qloom_v1() -> QloomDocument:
@@ -304,34 +305,7 @@ def link_qlooms(
     return hub_doc
 
 
-def _nodes_conflict_in_wave(n1: WeaveNode, n2: WeaveNode, mode: WorkspaceMode) -> bool:
-    if mode != WorkspaceMode.SHARE:
-        return False
-    return bool(find_concurrent_conflicts([n1, n2]))
-
-
 def plan_weave_waves(doc_or_text: QloomDocument | str) -> list[list[str]]:
     """Schedules executable `@weave` nodes into dependency- and Bernstein-safe parallel waves."""
     doc = parse_qloom(doc_or_text) if isinstance(doc_or_text, str) else doc_or_text
-    pending_map = {n.node_id: n for n in doc.weave.nodes}
-    completed: set[str] = set()
-    waves: list[list[str]] = []
-
-    while pending_map:
-        ready = sorted(
-            nid for nid, node in pending_map.items() if all(d in completed for d in node.deps)
-        )
-        if not ready:
-            raise ValueError(
-                f"Cycle or missing dependency blocks @weave nodes: {sorted(pending_map)}"
-            )
-        wave: list[str] = []
-        for nid in ready:
-            cand = pending_map[nid]
-            if not any(_nodes_conflict_in_wave(cand, pending_map[w], doc.weave.mode) for w in wave):
-                wave.append(nid)
-        for nid in wave:
-            completed.add(nid)
-            pending_map.pop(nid)
-        waves.append(wave)
-    return waves
+    return plan_waves_fast(doc.weave.nodes, doc.weave.mode)

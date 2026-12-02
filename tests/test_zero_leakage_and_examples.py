@@ -122,6 +122,9 @@ def test_zero_external_or_sibling_imports_in_src() -> None:
     py_files = sorted(p for p in src_dir.rglob("*.py") if "__pycache__" not in p.parts)
     assert py_files, "Expected Python sources under src/qloom/"
     stdlib_names: frozenset[str] = getattr(sys, "stdlib_module_names", frozenset())
+    allowed_roots = {"qloom"}
+    if _REPO_ROOT.name == "mutants":
+        allowed_roots.add("mutmut")
     violations: list[str] = []
     for path in py_files:
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
@@ -129,13 +132,13 @@ def test_zero_external_or_sibling_imports_in_src() -> None:
             if isinstance(node, ast.Import):
                 for alias in node.names:
                     top = alias.name.split(".", 1)[0]
-                    if top != "qloom" and top not in stdlib_names:
+                    if top not in allowed_roots and top not in stdlib_names:
                         violations.append(f"{path.name} imports non-stdlib module {alias.name!r}")
             elif isinstance(node, ast.ImportFrom):
                 if node.level > 0:
                     continue
                 top = (node.module or "").split(".", 1)[0]
-                if top != "qloom" and top not in stdlib_names:
+                if top not in allowed_roots and top not in stdlib_names:
                     violations.append(f"{path.name} imports non-stdlib module {node.module!r}")
     assert not violations, "External/sibling imports detected:\n" + "\n".join(violations)
 

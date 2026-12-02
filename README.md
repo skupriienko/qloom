@@ -1,13 +1,12 @@
 # qloom
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Dependencies: Zero](https://img.shields.io/badge/dependencies-0%20(pure%20stdlib)-10b981.svg)](#installation)
 [![MCP Ready](https://img.shields.io/badge/MCP-Stdio%20JSON--RPC%202.0-6366f1.svg)](#mcp-client-configuration)
 [![Types: Mypy Strict](https://img.shields.io/badge/types-mypy%20strict-blue.svg)](https://mypy-lang.org/)
 
-> **Standalone `QLOOM/2.0` & `QLOOM/1.0` (`.qloom`) Algebraic State, Multi-Agent Weave & Cryptographic Provenance Format**  
-> A zero-dependency, pure-stdlib protocol and verification engine engineered for **AI/LLM agents, multi-agent coding swarms, CLI coding harnesses, tool sandboxes, and long-horizon context compaction**.
+`qloom` implements the `QLOOM/2.0` and `QLOOM/1.0` (`.qloom`) state, DAG weave, and provenance format. It parses, verifies ten static safety laws, compacts context across `L4..L0` tiers, schedules Bernstein-safe parallel waves, and seals packets with SHA-256 using pure Python stdlib and an optional safe Rust worker.
 
 ---
 
@@ -317,6 +316,14 @@ Every wire keyword and Python identifier in `QLOOM/2.0` uses concise, explicit E
 
 ---
 
+## When NOT to Use
+
+- **High-Frequency Binary Telemetry or Streaming Logs**: `.qloom` enforces a `500 KB` document cap and an `8,000`-character hook clarity ceiling; use Parquet, Protobuf, or OpenTelemetry for bulk metrics.
+- **General-Purpose Config Files**: Plain TOML, JSON, or YAML is simpler when you do not need `T0..T3` taint isolation, Bernstein `R`/`W` wave planning, or SHA-256 knot provenance.
+- **Unbounded Prose Notes**: If you only need human-readable notes without static verification or compaction tiers, use plain Markdown.
+
+---
+
 ## License
 
-MIT © [Serhii Kupriienko](https://github.com/skupriienko)
+Licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE) for attribution details.

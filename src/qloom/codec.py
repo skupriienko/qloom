@@ -11,7 +11,6 @@ Implements:
 from __future__ import annotations
 
 import copy
-import hashlib
 import json
 import re
 from collections.abc import Callable
@@ -52,6 +51,7 @@ from .ast_nodes import (
     WorkspaceMode,
     normalize_qloom_version,
 )
+from .rust_core import compute_seal_hex
 
 MAX_QLOOM_BYTES = 500_000
 MAX_RELATIONS = 64
@@ -957,9 +957,9 @@ def serialize_body(doc: QloomDocument) -> str:
 def compute_seal(doc: QloomDocument) -> ReconciliationSeal:
     """Computes the deterministic SHA-256 knot seal over the canonical body."""
     body = serialize_body(doc)
-    digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
     prefix = "quipu" if doc.version == QLOOM_V1 else "qloom"
-    return ReconciliationSeal(knot=f"{prefix}-{digest[:12]}", sha256=digest, reconciled=True)
+    knot, digest = compute_seal_hex(body, prefix)
+    return ReconciliationSeal(knot=knot, sha256=digest, reconciled=True)
 
 
 def dump_qloom(doc: QloomDocument, *, recompute_seal: bool = True) -> str:
