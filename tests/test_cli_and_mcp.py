@@ -10,7 +10,13 @@ import pytest
 
 import qloom
 from qloom.cli import main
-from qloom.mcp_server import QLOOM_COMPAT_ACTIONS, QloomMCPServer, serve_mcp_stdio
+from qloom.mcp_server import (
+    MAX_STDIN_LINE_BYTES,
+    MCP_PROTOCOL_VERSION,
+    QLOOM_COMPAT_ACTIONS,
+    QloomMCPServer,
+    serve_mcp_stdio,
+)
 
 
 def test_cli_all_subcommands_and_json_modes(
@@ -234,3 +240,58 @@ def test_serve_mcp_stdio_roundtrip() -> None:
 
     lines = [json.loads(line) for line in stdout.getvalue().splitlines() if line.strip()]
     assert [line["id"] for line in lines] == [1, 2]
+
+
+def test_mcp_protocol_version_negotiation() -> None:
+    server = QloomMCPServer()
+
+    resp_2026 = server.handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {"protocolVersion": "2026-07-28"},
+        }
+    )
+    assert resp_2026 is not None
+    assert resp_2026["result"]["protocolVersion"] == "2026-07-28"
+
+    resp_2024 = server.handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "initialize",
+            "params": {"protocolVersion": "2024-11-05"},
+        }
+    )
+    assert resp_2024 is not None
+    assert resp_2024["result"]["protocolVersion"] == "2024-11-05"
+
+    resp_fallback = server.handle_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "initialize",
+            "params": {"protocolVersion": "1999-01-01"},
+        }
+    )
+    assert resp_fallback is not None
+    assert resp_fallback["result"]["protocolVersion"] == MCP_PROTOCOL_VERSION
+
+
+def test_serve_mcp_stdio_rejects_oversized_stdin_lines() -> None:
+    oversized_ascii = "x" * (MAX_STDIN_LINE_BYTES + 1)
+    oversized_utf8 = "€" * (MAX_STDIN_LINE_BYTES // 2)  # < 4 MiB chars, > 4 MiB UTF-8 bytes
+    valid_ping = json.dumps({"jsonrpc": "2.0", "id": 9, "method": "ping"})
+    stdin = io.StringIO(f"{oversized_ascii}\n{oversized_utf8}\n{valid_ping}\n")
+    stdout = io.StringIO()
+
+    assert serve_mcp_stdio(stdin=stdin, stdout=stdout) == 0
+
+    responses = [json.loads(line) for line in stdout.getvalue().splitlines() if line.strip()]
+    assert len(responses) == 3
+    assert responses[0]["error"]["code"] == -32600
+    assert str(MAX_STDIN_LINE_BYTES) in responses[0]["error"]["message"]
+    assert responses[1]["error"]["code"] == -32600
+    assert str(MAX_STDIN_LINE_BYTES) in responses[1]["error"]["message"]
+    assert responses[2] == {"jsonrpc": "2.0", "id": 9, "result": {}}

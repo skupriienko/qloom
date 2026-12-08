@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.2] - 2026-12-08
+
+### Fixed
+- Updated `test_worker_handle_request_roundtrip` in `rust/src/lib.rs` to assert `env!("CARGO_PKG_VERSION")` instead of hardcoded `2.0.0`.
+
+### Added
+- Concise technical specification in `docs/spec.md` covering the 6-plane AST, 10-law static verifier, `L4..L0` projection, and Pure Safe Rust worker.
+- Pain-first `pyproject.toml` description and refreshed `README.md` with version badge, `## Technical Architecture & Specialist Reference`, and `## Maintainer`.
+
 ## [2.0.0] - 2026-11-25
 
 ### Added

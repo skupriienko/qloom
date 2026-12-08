@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import atexit
 import contextlib
 import os
 import shutil
 import struct
 import subprocess  # nosec B404
 import threading
+import weakref
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -34,14 +34,58 @@ def find_qloom_rs_binary() -> Path | None:
     return Path(found) if found else None
 
 
+def _close_proc_pipes(proc: subprocess.Popen[bytes]) -> None:
+    """Closes any open stdio pipes on a worker subprocess."""
+    for stream in (proc.stdin, proc.stdout, proc.stderr):
+        if stream is not None:
+            with contextlib.suppress(OSError, ValueError):
+                stream.close()
+
+
+def _terminate_proc(proc: subprocess.Popen[bytes]) -> None:
+    """Closes pipes, terminates a subprocess gracefully, and falls back to kill+wait."""
+    _close_proc_pipes(proc)
+    try:
+        proc.terminate()
+        proc.wait(timeout=1.0)
+    except (OSError, subprocess.SubprocessError):
+        with contextlib.suppress(OSError):
+            proc.kill()
+        with contextlib.suppress(OSError, subprocess.SubprocessError):
+            proc.wait(timeout=2.0)
+
+
+def _cleanup_proc_box(
+    proc_box: list[subprocess.Popen[bytes] | None], lock: threading.Lock
+) -> None:
+    """Finalizer callback that tears down the tracked subprocess without pinning `self`."""
+    with lock:
+        proc = proc_box[0]
+        if proc is not None:
+            try:
+                _terminate_proc(proc)
+            finally:
+                proc_box[0] = None
+
+
 class QloomRustWorker:
     """Thread-safe persistent subprocess client for `qloom-rs --worker`."""
 
     def __init__(self, binary_path: Path | None = None) -> None:
         self._binary_path = binary_path
         self._lock = threading.Lock()
-        self._proc: subprocess.Popen[bytes] | None = None
-        atexit.register(self.close)
+        self._proc_box: list[subprocess.Popen[bytes] | None] = [None]
+        self._finalizer = weakref.finalize(
+            self, _cleanup_proc_box, self._proc_box, self._lock
+        )
+
+    @property
+    def _proc(self) -> subprocess.Popen[bytes] | None:
+        return self._proc_box[0]
+
+    @_proc.setter
+    def _proc(self, proc: subprocess.Popen[bytes] | None) -> None:
+        self._proc_box[0] = proc
 
     def _resolve_binary(self) -> Path | None:
         if self._binary_path is not None:
@@ -49,8 +93,13 @@ class QloomRustWorker:
         return find_qloom_rs_binary()
 
     def _ensure_started(self) -> subprocess.Popen[bytes] | None:
-        if self._proc is not None and self._proc.poll() is None:
-            return self._proc
+        if self._proc is not None:
+            if self._proc.poll() is None:
+                return self._proc
+            _close_proc_pipes(self._proc)
+            with contextlib.suppress(OSError, subprocess.SubprocessError):
+                self._proc.wait()
+            self._proc = None
         bin_path = self._resolve_binary()
         if bin_path is None:
             return None
@@ -109,15 +158,7 @@ class QloomRustWorker:
     def _reset_proc_locked(self) -> None:
         if self._proc is not None:
             try:
-                if self._proc.stdin is not None:
-                    self._proc.stdin.close()
-                if self._proc.stdout is not None:
-                    self._proc.stdout.close()
-                self._proc.terminate()
-                self._proc.wait(timeout=1.0)
-            except (OSError, subprocess.SubprocessError):
-                with contextlib.suppress(OSError):
-                    self._proc.kill()
+                _terminate_proc(self._proc)
             finally:
                 self._proc = None
 

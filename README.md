@@ -1,5 +1,6 @@
 # qloom
 
+[![Version: 2.0.2](https://img.shields.io/badge/version-2.0.2-blue.svg)](CHANGELOG.md)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Dependencies: Zero](https://img.shields.io/badge/dependencies-0%20(pure%20stdlib)-10b981.svg)](#installation)
@@ -42,7 +43,9 @@ AI/LLM agent harnesses routinely stitch together incompatible formats: raw JSON 
 
 ---
 
-## Architecture
+## Technical Architecture & Specialist Reference
+
+See [docs/spec.md](docs/spec.md) and [docs/SPECIFICATION.md](docs/SPECIFICATION.md) for the formal specification.
 
 ```text
   QLOOM/1.0 Wire ──▶ parse_qloom() [8 Laws:  LAW_01..08] ──┐
@@ -306,7 +309,7 @@ Every wire keyword and Python identifier in `QLOOM/2.0` uses concise, explicit E
 
 ## Documentation & Examples
 
-- **Formal Protocol Specification**: [docs/SPECIFICATION.md](docs/SPECIFICATION.md) — EBNF grammar, data model, canonical serialization, `L4..L0` projection, all 10 static verification laws, compatibility shims, CWE security bounds, and heritage glossary.
+- **Formal Protocol Specification**: [docs/spec.md](docs/spec.md) (concise) and [docs/SPECIFICATION.md](docs/SPECIFICATION.md) — EBNF grammar, data model, canonical serialization, `L4..L0` projection, all 10 static verification laws, compatibility shims, CWE security bounds, and heritage glossary.
 - **Examples Cookbook**: [docs/EXAMPLES.md](docs/EXAMPLES.md) — End-to-end recipes for multi-agent handoffs, Bernstein wave planning, `L4 -> L0` compaction, taint quarantine, saga rollbacks, CLI, and Stdio MCP JSON-RPC.
 - **Runnable `.qloom` Fixtures**:
   - [examples/agent_handoff_v2.qloom](examples/agent_handoff_v2.qloom) — Sealed `QLOOM/2.0` 6-plane agent handoff with `T0..T2` claims, `@vault` isolation, `face=R|V`, `weight`, and rollback contract
@@ -323,6 +326,10 @@ Every wire keyword and Python identifier in `QLOOM/2.0` uses concise, explicit E
 - **Unbounded Prose Notes**: If you only need human-readable notes without static verification or compaction tiers, use plain Markdown.
 
 ---
+
+## Maintainer
+
+Serhii Kupriienko (@skupriienko) — https://github.com/skupriienko · https://skupriienko.github.io/
 
 ## License
 

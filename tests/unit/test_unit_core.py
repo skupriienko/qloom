@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import gc
 import os
+import subprocess
+import weakref
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -102,3 +106,69 @@ def test_compute_seal_disabled_rust_env_parity(monkeypatch: pytest.MonkeyPatch) 
     seal_py = qloom.compute_seal(doc)
     assert os.environ.get("QLOOM_DISABLE_RUST") == "1"
     assert seal_rust == seal_py
+
+
+def _make_mock_proc(poll_result: int | None = None) -> MagicMock:
+    proc = MagicMock(spec=subprocess.Popen)
+    proc.poll.return_value = poll_result
+    proc.stdin = MagicMock()
+    proc.stdout = MagicMock()
+    proc.stderr = MagicMock()
+    return proc
+
+
+def test_worker_weakref_finalize_no_atexit_pinning() -> None:
+    worker = QloomRustWorker(binary_path=Path("/nonexistent/qloom-rs"))
+    proc = _make_mock_proc(poll_result=None)
+    worker._proc = proc
+    wref = weakref.ref(worker)
+
+    del worker
+    gc.collect()
+
+    assert wref() is None
+    proc.stdin.close.assert_called_once()
+    proc.stdout.close.assert_called_once()
+    proc.stderr.close.assert_called_once()
+    proc.terminate.assert_called_once()
+    proc.wait.assert_called_once_with(timeout=1.0)
+
+
+def test_worker_replaces_dead_proc_closes_pipes_and_waits() -> None:
+    worker = QloomRustWorker(binary_path=Path("/nonexistent/qloom-rs"))
+    dead_proc = _make_mock_proc(poll_result=1)
+    worker._proc = dead_proc
+
+    assert worker._ensure_started() is None
+    assert worker._proc is None
+    dead_proc.stdin.close.assert_called_once()
+    dead_proc.stdout.close.assert_called_once()
+    dead_proc.stderr.close.assert_called_once()
+    dead_proc.wait.assert_called_once_with()
+
+
+def test_worker_kill_waits_with_timeout_and_handles_errors() -> None:
+    worker = QloomRustWorker(binary_path=Path("/nonexistent/qloom-rs"))
+
+    proc_timeout = _make_mock_proc()
+    proc_timeout.wait.side_effect = [
+        subprocess.TimeoutExpired(cmd="qloom-rs", timeout=1.0),
+        subprocess.TimeoutExpired(cmd="qloom-rs", timeout=2.0),
+    ]
+    worker._proc = proc_timeout
+    worker.close()
+    assert worker._proc is None
+    proc_timeout.terminate.assert_called_once()
+    proc_timeout.kill.assert_called_once()
+    assert proc_timeout.wait.call_args_list[0].kwargs == {"timeout": 1.0}
+    assert proc_timeout.wait.call_args_list[1].kwargs == {"timeout": 2.0}
+
+    proc_lookup_err = _make_mock_proc()
+    proc_lookup_err.terminate.side_effect = ProcessLookupError("gone")
+    proc_lookup_err.kill.side_effect = ProcessLookupError("gone")
+    proc_lookup_err.wait.side_effect = OSError("already reaped")
+    worker._proc = proc_lookup_err
+    worker.close()
+    assert worker._proc is None
+    proc_lookup_err.kill.assert_called_once()
+    proc_lookup_err.wait.assert_called_once_with(timeout=2.0)

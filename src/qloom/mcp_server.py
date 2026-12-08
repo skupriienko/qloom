@@ -29,8 +29,16 @@ from .compat import (
 from .verifier import sample_qloom, verify_qloom
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
+SUPPORTED_MCP_PROTOCOL_VERSIONS: tuple[str, ...] = (
+    "2024-11-05",
+    "2025-03-26",
+    "2025-06-18",
+    "2025-11-25",
+    "2026-07-28",
+)
+MAX_STDIN_LINE_BYTES = 4_194_304
 SERVER_NAME = "qloom-mcp"
-SERVER_VERSION = "2.0.0"
+SERVER_VERSION = "2.0.1"
 
 QLOOM_COMPAT_ACTIONS: tuple[str, ...] = (
     "sample",
@@ -372,12 +380,26 @@ class QloomMCPServer:
     def _dispatch_rpc_method(
         self, method: str, req_id: Any, request: dict[str, Any]
     ) -> dict[str, Any]:
+        if method == "initialize":
+            params = request.get("params")
+            requested_version = (
+                params.get("protocolVersion") if isinstance(params, dict) else None
+            )
+            protocol_version = (
+                requested_version
+                if isinstance(requested_version, str)
+                and requested_version in SUPPORTED_MCP_PROTOCOL_VERSIONS
+                else MCP_PROTOCOL_VERSION
+            )
+            return _jsonrpc_result(
+                req_id,
+                {
+                    "protocolVersion": protocol_version,
+                    "capabilities": {"tools": {"listChanged": False}},
+                    "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
+                },
+            )
         static_results: dict[str, dict[str, Any]] = {
-            "initialize": {
-                "protocolVersion": MCP_PROTOCOL_VERSION,
-                "capabilities": {"tools": {"listChanged": False}},
-                "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
-            },
             "ping": {},
             "tools/list": {"tools": QLOOM_TOOL_SPECS},
         }
@@ -400,6 +422,23 @@ class QloomMCPServer:
         return self._dispatch_rpc_method(method, request["id"], request)
 
 
+def _read_bounded_line(in_stream: IO[str], max_bytes: int) -> tuple[str | None, bool]:
+    """Reads one line bounded by max_bytes; returns (line_or_none_on_eof, exceeded)."""
+    chunk = in_stream.readline(max_bytes + 2)
+    if not chunk:
+        return None, False
+    if not chunk.endswith("\n") and len(chunk) > max_bytes:
+        while True:
+            rest = in_stream.readline(65536)
+            if not rest or rest.endswith("\n"):
+                break
+        return "", True
+    stripped = chunk.rstrip("\r\n")
+    if len(stripped.encode("utf-8")) > max_bytes:
+        return "", True
+    return stripped, False
+
+
 def serve_mcp_stdio(
     stdin: IO[str] | None = None,
     stdout: IO[str] | None = None,
@@ -408,19 +447,31 @@ def serve_mcp_stdio(
     in_stream = stdin if stdin is not None else sys.stdin
     out_stream = stdout if stdout is not None else sys.stdout
     server = QloomMCPServer()
-    for raw_line in in_stream:
-        line = raw_line.strip()
-        if not line:
-            continue
+    while True:
+        raw_line, exceeded = _read_bounded_line(in_stream, MAX_STDIN_LINE_BYTES)
+        if raw_line is None:
+            break
         response: dict[str, Any] | None
-        try:
-            decoded = json.loads(line)
-            if not isinstance(decoded, dict):
-                response = _jsonrpc_error(None, -32600, "Invalid Request: expected JSON object")
-            else:
-                response = server.handle_request(decoded)
-        except json.JSONDecodeError as exc:
-            response = _jsonrpc_error(None, -32700, f"Parse error: {exc}")
+        if exceeded:
+            response = _jsonrpc_error(
+                None,
+                -32600,
+                f"Invalid Request: line exceeds {MAX_STDIN_LINE_BYTES} byte limit",
+            )
+        else:
+            line = raw_line.strip()
+            if not line:
+                continue
+            try:
+                decoded = json.loads(line)
+                if not isinstance(decoded, dict):
+                    response = _jsonrpc_error(
+                        None, -32600, "Invalid Request: expected JSON object"
+                    )
+                else:
+                    response = server.handle_request(decoded)
+            except json.JSONDecodeError as exc:
+                response = _jsonrpc_error(None, -32700, f"Parse error: {exc}")
         if response is not None:
             out_stream.write(json.dumps(response, ensure_ascii=False) + "\n")
             out_stream.flush()

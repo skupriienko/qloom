@@ -372,7 +372,10 @@ mod tests {
 
     #[test]
     fn test_worker_handle_request_roundtrip() {
-        assert_eq!(handle_request("PING"), "OK\x1f2.0.0");
+        assert_eq!(
+            handle_request("PING"),
+            format!("OK\x1f{}", env!("CARGO_PKG_VERSION"))
+        );
         let seal_resp = handle_request("SEAL\x1eqloom\x1eabc");
         assert!(seal_resp.starts_with("OK\x1fqloom-ba7816bf8f01\x1fba7816bf8f01cfea"));
         let wave_resp = handle_request("WAVES\x1eshare\x1en1\x1fpending\x1f\x1f\x1fa.py");

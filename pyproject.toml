@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qloom"
-version = "2.0.0"
-description = "Standalone QLOOM/2.0 & QLOOM/1.0 (.qloom) Algebraic State, Multi-Agent Weave & Cryptographic Provenance Format"
+version = "2.0.2"
+description = "Prevent multi-agent file races, prompt-injection taint leaks, and lossy context compaction using a 6-plane algebraic state AST, Bernstein R/W wave planning, and SHA-256 seals."
 readme = "README.md"
 authors = [
   { name = "Serhii Kupriienko", email = "61395455+skupriienko@users.noreply.github.com" }
