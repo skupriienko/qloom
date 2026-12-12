@@ -1,10 +1,10 @@
 [build-system]
-requires = ["setuptools>=77.0", "wheel"]
+requires = ["setuptools>=75.0.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "qloom"
-version = "2.0.2"
+version = "2.0.3"
 description = "Prevent multi-agent file races, prompt-injection taint leaks, and lossy context compaction using a 6-plane algebraic state AST, Bernstein R/W wave planning, and SHA-256 seals."
 readme = "README.md"
 authors = [
@@ -43,8 +43,8 @@ dependencies = []
 dev = [
   "pytest>=8.0.0",
   "pytest-cov>=5.0.0",
-  "ruff>=0.4.0",
-  "mypy>=1.10.0",
+  "ruff>=0.11.0",
+  "mypy>=1.14.0",
   "build>=1.2.0"
 ]
 
