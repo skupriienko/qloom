@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-import atheris
+import pytest
 
 import qloom
 from qloom.ast_nodes import QloomSyntaxError
 from qloom.rust_core import compute_seal_hex, compute_seal_hex_py
+
+atheris = pytest.importorskip("atheris")
 
 
 def fuzz_one_input(data: bytes) -> None:
