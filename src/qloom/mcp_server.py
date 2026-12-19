@@ -382,9 +382,7 @@ class QloomMCPServer:
     ) -> dict[str, Any]:
         if method == "initialize":
             params = request.get("params")
-            requested_version = (
-                params.get("protocolVersion") if isinstance(params, dict) else None
-            )
+            requested_version = params.get("protocolVersion") if isinstance(params, dict) else None
             protocol_version = (
                 requested_version
                 if isinstance(requested_version, str)
@@ -465,9 +463,7 @@ def serve_mcp_stdio(
             try:
                 decoded = json.loads(line)
                 if not isinstance(decoded, dict):
-                    response = _jsonrpc_error(
-                        None, -32600, "Invalid Request: expected JSON object"
-                    )
+                    response = _jsonrpc_error(None, -32600, "Invalid Request: expected JSON object")
                 else:
                     response = server.handle_request(decoded)
             except json.JSONDecodeError as exc:

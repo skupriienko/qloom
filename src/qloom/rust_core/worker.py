@@ -55,9 +55,7 @@ def _terminate_proc(proc: subprocess.Popen[bytes]) -> None:
             proc.wait(timeout=2.0)
 
 
-def _cleanup_proc_box(
-    proc_box: list[subprocess.Popen[bytes] | None], lock: threading.Lock
-) -> None:
+def _cleanup_proc_box(proc_box: list[subprocess.Popen[bytes] | None], lock: threading.Lock) -> None:
     """Finalizer callback that tears down the tracked subprocess without pinning `self`."""
     with lock:
         proc = proc_box[0]
@@ -75,9 +73,7 @@ class QloomRustWorker:
         self._binary_path = binary_path
         self._lock = threading.Lock()
         self._proc_box: list[subprocess.Popen[bytes] | None] = [None]
-        self._finalizer = weakref.finalize(
-            self, _cleanup_proc_box, self._proc_box, self._lock
-        )
+        self._finalizer = weakref.finalize(self, _cleanup_proc_box, self._proc_box, self._lock)
 
     @property
     def _proc(self) -> subprocess.Popen[bytes] | None:

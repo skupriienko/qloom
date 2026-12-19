@@ -44,8 +44,8 @@ with open("examples/parallel_swarm_weave.qloom", encoding="utf-8") as fh:
 waves = qloom.plan_weave_waves(swarm_wire)
 assert waves == [
     ["n_plan"],
-    ["n_api", "n_ui"],      # Disjoint: src/api.py vs src/ui.py
-    ["n_qa", "n_shadow"],   # Safe: n_shadow is spin=Z face=V (W={})
+    ["n_api", "n_ui"],  # Disjoint: src/api.py vs src/ui.py
+    ["n_qa", "n_shadow"],  # Safe: n_shadow is spin=Z face=V (W={})
 ]
 ```
 

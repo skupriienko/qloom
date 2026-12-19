@@ -13,7 +13,7 @@ def main() -> None:
         tag="auth_migration",
     )
     handoff = qloom.distill_qloom_handoff(v2_doc, tier="L2", doc_id="service.auth.l2")
-    assert qloom.verify_qloom(qloom.dump(handoff))["valid"] is True
+    assert qloom.verify_qloom(qloom.dump(handoff))["valid"] is True  # noqa: S101
 
     waves = qloom.plan_weave_waves(v2_doc)
     hub = qloom.link_qlooms(
@@ -22,7 +22,7 @@ def main() -> None:
         doc_id="swarm.release.hub",
     )
     hub_wire = qloom.dump(hub)
-    assert qloom.verify_qloom(hub_wire)["valid"] is True
+    assert qloom.verify_qloom(hub_wire)["valid"] is True  # noqa: S101
 
     print(f"Upgraded waves: {waves}")
     print(f"Hub {hub.doc_id} sealed: {hub.seal.knot if hub.seal else 'none'}")

@@ -10,11 +10,11 @@ def main() -> None:
     wire = qloom.dump(doc)
 
     report = qloom.verify_qloom(wire)
-    assert report["valid"] is True, report["findings"]
+    assert report["valid"] is True, report["findings"]  # noqa: S101
 
     l0_doc = qloom.project_qloom(doc, "L0")
-    assert doc.seal is not None
-    assert l0_doc.parent == doc.seal.knot
+    assert doc.seal is not None  # noqa: S101
+    assert l0_doc.parent == doc.seal.knot  # noqa: S101
 
     waves = qloom.plan_weave_waves(doc)
     print(f"Verified {doc.doc_id} ({len(report['laws_checked'])} laws), waves={waves}")

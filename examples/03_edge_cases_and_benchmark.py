@@ -15,7 +15,7 @@ def main() -> None:
     wire = qloom.dump(doc)
     tampered = wire.replace("goal:", "goal: TAMPERED ", 1)
     tamper_report = qloom.verify_qloom(tampered)
-    assert tamper_report["valid"] is False
+    assert tamper_report["valid"] is False  # noqa: S101
     print("Tamper caught:", tamper_report["findings"][0]["law"])
 
     # 2. Cycle detection in Bernstein wave planner
@@ -40,8 +40,8 @@ def main() -> None:
         py_seal = compute_seal_hex_py(body, "qloom")
     t_py = time.perf_counter() - t1
 
-    assert rust_seal == py_seal
-    assert plan_waves_fast(doc.weave.nodes, doc.weave.mode) == plan_waves_py(
+    assert rust_seal == py_seal  # noqa: S101
+    assert plan_waves_fast(doc.weave.nodes, doc.weave.mode) == plan_waves_py(  # noqa: S101
         doc.weave.nodes, doc.weave.mode
     )
     print(f"50x seal: rust={t_rust * 1000:.2f}ms, python={t_py * 1000:.2f}ms (parity OK)")
