@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qloom"
-version = "2.0.4"
+version = "2.0.5"
 description = "Prevent multi-agent file races, prompt-injection taint leaks, and lossy context compaction using a 6-plane algebraic state AST, Bernstein R/W wave planning, and SHA-256 seals."
 readme = "README.md"
 authors = [

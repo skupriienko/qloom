@@ -92,7 +92,7 @@ from .verifier import (
     verify_qloom,
 )
 
-__version__ = "2.0.3"
+__version__ = "2.0.5"
 
 __all__ = [
     "DEFAULT_QLOOM_VERSION",
