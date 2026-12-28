@@ -13,15 +13,23 @@
 
 ## The Problem
 
-See the sections below for `qloom` operational details.
+AI/LLM agent harnesses routinely stitch together incompatible formats—raw JSON blobs for checkpoints, untyped Markdown (`AGENTS.md` / `TODO.md`) for plans, YAML for policies, and shell strings for tool calls—producing three predictable failure modes:
+
+1. **Multi-agent file races:** Parallel workers overwrite shared files when plans lack explicit `R={}`/`W={}` read/write partitions and Bernstein concurrency checks.
+2. **Taint escalation & `CWE-78` shell risk:** Untrusted web/tool payloads leak into trusted plans without `T0..T3` quarantine (`@vault`), and raw shell strings invite command injection (`@contracts` enforces strict `argv`).
+3. **Lossy context compaction:** Truncating long-horizon history drops immutable `@charter` constraints and `parent=` provenance chains across compaction cycles.
 
 ## Quickstart
 
-See the sections below for `qloom` operational details.
+```bash
+pip install -e .
+qloom --help
+qloom verify examples/01_quickstart.qloom --json
+```
 
 ## What QLOOM Is & Why It Exists
 
-AI/LLM agent harnesses routinely stitch together incompatible formats: raw JSON blobs for state checkpoints, untyped Markdown (`AGENTS.md` / `TODO.md`) for plans, YAML for policies, and ad-hoc shell strings for tool calls. Under multi-agent concurrency and long-horizon compaction, those formats fail silently:
+AI/LLM agent harnesses routinely stitch together incompatible formats: raw JSON blobs for state checkpoints, untyped Markdown (`AGENTS.md` / `TODO.md`) for plans, YAML for policies, and raw shell strings for tool calls. Under multi-agent concurrency and long-horizon compaction, those formats fail silently:
 
 - **Context Rot & Lossy Compaction**: Truncating agent history destroys provenance chains unless immutable constraints (`@charter`) and active continuations (`@pulse`) survive progressive projection (`L4 -> L0`) with cryptographic `parent=` lineage.
 - **Multi-Agent Race Conditions**: Parallel coding or research workers overwrite shared files when execution plans lack explicit `R={}` / `W={}` read/write partitions and **Bernstein concurrency** checks (`mode=share`).
@@ -35,14 +43,17 @@ AI/LLM agent harnesses routinely stitch together incompatible formats: raw JSON 
 
 ## Competitive Comparison Matrix
 
-See the sections below for `qloom` operational details.
+| Dimension | `qloom` (`QLOOM/2.0`) | `LangGraph` | `CrewAI` | `AutoGen` | `Temporal` |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **6-plane algebraic state AST** | Yes (`@charter`..`@pulse`) | TypedDict / Pydantic | Implicit task ctx | Chat history | Workflow code |
+| **Bernstein `R`/`W` wave planning** | Yes (`LAW_05`, `mode=share`) | Manual graph edges | Sequential/manager | Group chat | Manual signals |
+| **Taint quarantine (`T0..T3`, `@vault`)** | Yes (`LAW_04`) | No | No | No | No |
+| **`CWE-78` safe `argv` + saga rollback** | Yes (`LAW_03`, `LAW_10`) | Custom tool code | Custom tool code | Custom | Activity retry |
+| **Progressive `L4 -> L0` compaction** | Yes (`parent=` chain) | Checkpoints | Short/long memory | History trim | Event replay |
+| **Built-in SHA-256 knot seal (`=~`)** | Yes (`LAW_01`) | No | No | No | No |
+| **Zero runtime Python dependencies** | Yes (`dependencies = []`) | Heavy | Heavy | Heavy | Server cluster |
 
-| Dimension | `qloom` | Ad-hoc Scripts | Heavyweight Platforms | Manual Workflow |
-| :--- | :---: | :---: | :---: | :---: |
-| Offline deterministic execution | Yes | Partial | No (cloud/JVM) | No |
-| Zero heavyweight runtime deps | Yes | Yes | No | N/A |
-| Structured verification / tests | Yes | Rarely | Complex setup | Error-prone |
-| Local CI / reproducible output | Yes | Unreliable | Vendor-locked | Manual |
+See [docs/COMPETITIVE_RESEARCH.md](docs/COMPETITIVE_RESEARCH.md) for competitor profiles, cited research, and when to choose alternatives instead.
 
 ## Format Comparison
 
