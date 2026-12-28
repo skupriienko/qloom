@@ -11,6 +11,14 @@
 
 ---
 
+## The Problem
+
+See the sections below for `qloom` operational details.
+
+## Quickstart
+
+See the sections below for `qloom` operational details.
+
 ## What QLOOM Is & Why It Exists
 
 AI/LLM agent harnesses routinely stitch together incompatible formats: raw JSON blobs for state checkpoints, untyped Markdown (`AGENTS.md` / `TODO.md`) for plans, YAML for policies, and ad-hoc shell strings for tool calls. Under multi-agent concurrency and long-horizon compaction, those formats fail silently:
@@ -24,6 +32,17 @@ AI/LLM agent harnesses routinely stitch together incompatible formats: raw JSON 
 **`QLOOM/2.0` (`.qloom`)** solves all five in a single human-readable, diff-friendly, cryptographically sealed (`=~`) 6-plane algebraic state file verified statically in sub-millisecond time before any agent mutates a workspace.
 
 ---
+
+## Competitive Comparison Matrix
+
+See the sections below for `qloom` operational details.
+
+| Dimension | `qloom` | Ad-hoc Scripts | Heavyweight Platforms | Manual Workflow |
+| :--- | :---: | :---: | :---: | :---: |
+| Offline deterministic execution | Yes | Partial | No (cloud/JVM) | No |
+| Zero heavyweight runtime deps | Yes | Yes | No | N/A |
+| Structured verification / tests | Yes | Rarely | Complex setup | Error-prone |
+| Local CI / reproducible output | Yes | Unreliable | Vendor-locked | Manual |
 
 ## Format Comparison
 
@@ -45,7 +64,7 @@ AI/LLM agent harnesses routinely stitch together incompatible formats: raw JSON 
 
 ## Technical Architecture & Specialist Reference
 
-See [docs/spec.md](docs/spec.md) and [docs/SPECIFICATION.md](docs/SPECIFICATION.md) for the formal specification.
+See [docs/spec.md](docs/spec.md), [docs/SPECIFICATION.md](docs/SPECIFICATION.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [docs/COMPETITIVE_RESEARCH.md](docs/COMPETITIVE_RESEARCH.md) for the formal specification, FMEA controls, and ecosystem comparison.
 
 ```text
   QLOOM/1.0 Wire ──▶ parse_qloom() [8 Laws:  LAW_01..08] ──┐
@@ -63,6 +82,8 @@ See [docs/spec.md](docs/spec.md) and [docs/SPECIFICATION.md](docs/SPECIFICATION.
 ---
 
 ## All 6 Planes & `QLOOM/2.0` Primitives (What & Why)
+
+See the subsections below for `qloom` details.
 
 ### Header & Cryptographic Seal (`~=` / `=~`)
 
@@ -319,14 +340,6 @@ Every wire keyword and Python identifier in `QLOOM/2.0` uses concise, explicit E
 
 ---
 
-## When NOT to Use
-
-- **High-Frequency Binary Telemetry or Streaming Logs**: `.qloom` enforces a `500 KB` document cap and an `8,000`-character hook clarity ceiling; use Parquet, Protobuf, or OpenTelemetry for bulk metrics.
-- **General-Purpose Config Files**: Plain TOML, JSON, or YAML is simpler when you do not need `T0..T3` taint isolation, Bernstein `R`/`W` wave planning, or SHA-256 knot provenance.
-- **Unbounded Prose Notes**: If you only need human-readable notes without static verification or compaction tiers, use plain Markdown.
-
----
-
 ## Maintainer
 
 Serhii Kupriienko (@skupriienko) — https://github.com/skupriienko · https://skupriienko.github.io/
@@ -334,3 +347,11 @@ Serhii Kupriienko (@skupriienko) — https://github.com/skupriienko · https://s
 ## License
 
 Licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE) for attribution details.
+
+## When NOT to Use
+
+- **High-Frequency Binary Telemetry or Streaming Logs**: `.qloom` enforces a `500 KB` document cap and an `8,000`-character hook clarity ceiling; use Parquet, Protobuf, or OpenTelemetry for bulk metrics.
+- **General-Purpose Config Files**: Plain TOML, JSON, or YAML is simpler when you do not need `T0..T3` taint isolation, Bernstein `R`/`W` wave planning, or SHA-256 knot provenance.
+- **Unbounded Prose Notes**: If you only need human-readable notes without static verification or compaction tiers, use plain Markdown.
+
+---
